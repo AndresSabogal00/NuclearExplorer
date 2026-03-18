@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nuclear Explorer</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;700;800&family=Literata:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#06080a;
+  --bg2:#0d1117;
+  --bg3:#131920;
+  --border:rgba(255,255,255,0.06);
+  --border2:rgba(255,255,255,0.12);
+  --text:#dde8ec;
+  --muted:#6b8a92;
+  --muted2:#9ab5bc;
+  --fission:#ff6b2b;
+  --fission2:#ff9560;
+  --fusion:#3b9eff;
+  --fusion2:#7dc4ff;
+  --neutron:#f5e642;
+  --proton:#ff4466;
+  --accent:#00e0a0;
+  --accent2:#00b87f;
+}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Literata',Georgia,serif;
+  font-size:16px;
+  line-height:1.7;
+  overflow-x:hidden;
+}
+
+/* NAV */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:200;
+  background:rgba(6,8,10,0.92);
+  backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+  padding:0 24px;
+  display:flex;align-items:center;gap:0;
+  height:52px;
+}
+.nav-brand{
+  font-family:'Syne',sans-serif;
+  font-weight:800;font-size:17px;
+  letter-spacing:-0.5px;
+  color:var(--text);
+  margin-right:32px;
+  white-space:nowrap;
+}
+.nav-brand span{color:var(--accent)}
+.nav-tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.nav-tabs::-webkit-scrollbar{display:none}
+.nav-tab{
+  font-family:'Space Mono',monospace;
+  font-size:10px;letter-spacing:0.06em;
+  padding:6px 14px;border-radius:4px;
+  border:none;background:transparent;
+  color:var(--muted);cursor:pointer;
+  transition:all 0.18s;white-space:nowrap;
+  text-transform:uppercase;
+}
+.nav-tab:hover{color:var(--text);background:rgba(255,255,255,0.04)}
+.nav-tab.active{background:var(--accent);color:#06080a;font-weight:700}
+
+/* SECTIONS */
+.section{
+  display:none;
+  padding-top:52px;
+  min-height:100vh;
+}
+.section.active{display:block}
+
+/* HERO */
+.hero{
+  min-height:calc(100vh - 52px);
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  text-align:center;
+  padding:40px 24px;
+  position:relative;
+  overflow:hidden;
+}
+.hero-bg{
+  position:absolute;inset:0;
+  background:radial-gradient(ellipse 60% 50% at 50% 50%, rgba(0,224,160,0.04) 0%, transparent 70%);
+}
+.hero-title{
+  font-family:'Syne',sans-serif;
+  font-weight:800;font-size:clamp(36px,7vw,80px);
+  line-height:1.0;letter-spacing:-2px;
+  color:var(--text);
+  position:relative;
+}
+.hero-title .line2{
+  color:transparent;
+  -webkit-text-stroke:1px rgba(0,224,160,0.6);
+}
+.hero-sub{
+  font-family:'Space Mono',monospace;
+  font-size:11px;letter-spacing:0.12em;
+  color:var(--muted);text-transform:uppercase;
+  margin:20px 0 40px;
+}
+.hero-cards{
+  display:flex;gap:16px;flex-wrap:wrap;justify-content:center;
+  position:relative;max-width:680px;
+}
+.hero-card{
+  flex:1;min-width:180px;max-width:220px;
+  padding:20px;border-radius:10px;
+  border:1px solid var(--border);
+  background:var(--bg2);
+  cursor:pointer;
+  transition:all 0.2s;
+  text-align:left;
+}
+.hero-card:hover{transform:translateY(-4px);border-color:var(--border2)}
+.hero-card.fission:hover{border-color:rgba(255,107,43,0.4);box-shadow:0 8px 32px rgba(255,107,43,0.1)}
+.hero-card.fusion:hover{border-color:rgba(59,158,255,0.4);box-shadow:0 8px 32px rgba(59,158,255,0.1)}
+.hero-card.reactor:hover{border-color:rgba(0,224,160,0.4);box-shadow:0 8px 32px rgba(0,224,160,0.1)}
+.hc-icon{font-size:28px;margin-bottom:10px}
+.hc-title{
+  font-family:'Syne',sans-serif;font-weight:700;
+  font-size:15px;color:var(--text);margin-bottom:6px;
+}
+.hc-desc{font-size:13px;color:var(--muted2);line-height:1.5}
+.hc-tag{
+  display:inline-block;margin-top:10px;
+  font-family:'Space Mono',monospace;font-size:9px;
+  padding:3px 8px;border-radius:3px;letter-spacing:0.05em;text-transform:uppercase;
+}
+.fission .hc-tag{background:rgba(255,107,43,0.15);color:var(--fission2)}
+.fusion .hc-tag{background:rgba(59,158,255,0.15);color:var(--fusion2)}
+.reactor .hc-tag{background:rgba(0,224,160,0.1);color:var(--accent)}
+
+/* ATOM ANIMATION on hero */
+#atom-canvas{
+  position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  opacity:0.12;pointer-events:none;
+  width:500px;height:500px;
+}
+
+/* CONTENT LAYOUT */
+.content{max-width:980px;margin:0 auto;padding:48px 24px}
+.section-header{
+  margin-bottom:48px;
+  border-bottom:1px solid var(--border);
+  padding-bottom:24px;
+}
+.section-eyebrow{
+  font-family:'Space Mono',monospace;
+  font-size:10px;letter-spacing:0.14em;
+  color:var(--muted);text-transform:uppercase;
+  margin-bottom:10px;
+}
+.section-title{
+  font-family:'Syne',sans-serif;
+  font-weight:800;font-size:clamp(28px,4vw,44px);
+  letter-spacing:-1px;line-height:1.1;
+}
+.fission-color{color:var(--fission)}
+.fusion-color{color:var(--fusion)}
+.reactor-color{color:var(--accent)}
+
+/* EXPLAINER GRID */
+.explainer{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:32px;align-items:start;
+  margin-bottom:48px;
+}
+@media(max-width:640px){.explainer{grid-template-columns:1fr}}
+.explainer-text h3{
+  font-family:'Syne',sans-serif;font-weight:700;
+  font-size:20px;margin-bottom:12px;
+}
+.explainer-text p{color:var(--muted2);margin-bottom:14px;font-size:15px}
+.explainer-text ul{list-style:none;display:flex;flex-direction:column;gap:8px}
+.explainer-text li{
+  display:flex;align-items:flex-start;gap:10px;
+  font-size:14px;color:var(--muted2);
+}
+.explainer-text li::before{
+  content:'→';font-family:'Space Mono',monospace;
+  color:var(--accent);flex-shrink:0;margin-top:2px;font-size:12px;
+}
+
+/* SVG PANELS */
+.sim-panel{
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:12px;
+  overflow:hidden;
+}
+.sim-header{
+  padding:12px 16px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.sim-title{
+  font-family:'Space Mono',monospace;font-size:10px;
+  letter-spacing:0.08em;color:var(--muted2);text-transform:uppercase;
+}
+.sim-btn{
+  font-family:'Space Mono',monospace;font-size:10px;
+  padding:4px 12px;border-radius:4px;border:1px solid var(--border2);
+  background:transparent;color:var(--text);cursor:pointer;
+  transition:all 0.15s;letter-spacing:0.05em;
+}
+.sim-btn:hover{background:rgba(255,255,255,0.06)}
+.sim-btn.active{background:var(--accent);color:#06080a;border-color:var(--accent)}
+svg.sim{display:block;width:100%;background:transparent}
+
+/* STEPS */
+.steps{
+  display:flex;flex-direction:column;gap:0;
+  margin-bottom:48px;
+}
+.step-item{
+  display:flex;gap:20px;padding:20px 0;
+  border-bottom:1px solid var(--border);
+  cursor:pointer;transition:all 0.15s;
+}
+.step-item:hover{padding-left:8px}
+.step-num{
+  font-family:'Syne',sans-serif;font-weight:800;
+  font-size:32px;line-height:1;
+  min-width:44px;
+  opacity:0.15;transition:opacity 0.15s;
+}
+.step-item:hover .step-num{opacity:0.5}
+.step-item.fission-step .step-num{color:var(--fission)}
+.step-item.fusion-step .step-num{color:var(--fusion)}
+.step-body h4{
+  font-family:'Syne',sans-serif;font-weight:700;
+  font-size:16px;margin-bottom:6px;
+}
+.step-body p{font-size:14px;color:var(--muted2)}
+
+/* ENERGY BAR */
+.energy-compare{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:10px;padding:24px;margin-bottom:48px;
+}
+.energy-compare h3{
+  font-family:'Syne',sans-serif;font-weight:700;
+  font-size:18px;margin-bottom:20px;
+}
+.energy-row{
+  display:flex;align-items:center;gap:12px;
+  margin-bottom:14px;
+}
+.energy-label{
+  font-family:'Space Mono',monospace;font-size:11px;
+  color:var(--muted2);min-width:120px;letter-spacing:0.03em;
+}
+.energy-bar-bg{
+  flex:1;height:20px;border-radius:3px;
+  background:rgba(255,255,255,0.04);
+  overflow:hidden;
+}
+.energy-bar-fill{
+  height:100%;border-radius:3px;
+  transition:width 1.2s cubic-bezier(0.22,1,0.36,1);
+}
+.energy-val{
+  font-family:'Space Mono',monospace;font-size:11px;
+  color:var(--muted);min-width:60px;text-align:right;
+}
+
+/* REACTOR DIAGRAM */
+.reactor-wrap{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:12px;overflow:hidden;margin-bottom:32px;
+}
+.reactor-tabs{
+  display:flex;border-bottom:1px solid var(--border);
+  overflow-x:auto;scrollbar-width:none;
+}
+.reactor-tabs::-webkit-scrollbar{display:none}
+.rtab{
+  font-family:'Space Mono',monospace;font-size:10px;
+  letter-spacing:0.06em;text-transform:uppercase;
+  padding:12px 16px;border:none;background:transparent;
+  color:var(--muted);cursor:pointer;
+  transition:all 0.15s;white-space:nowrap;
+  border-right:1px solid var(--border);
+  border-bottom:2px solid transparent;
+}
+.rtab:hover{color:var(--text);background:rgba(255,255,255,0.03)}
+.rtab.active{color:var(--accent);border-bottom-color:var(--accent);background:rgba(0,224,160,0.04)}
+.reactor-panel{display:none;padding:24px}
+.reactor-panel.active{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+@media(max-width:640px){.reactor-panel.active{grid-template-columns:1fr}}
+.part-info h3{
+  font-family:'Syne',sans-serif;font-weight:700;
+  font-size:20px;margin-bottom:8px;color:var(--accent);
+}
+.part-info .part-role{
+  font-family:'Space Mono',monospace;font-size:10px;
+  letter-spacing:0.08em;color:var(--muted);
+  text-transform:uppercase;margin-bottom:14px;
+}
+.part-info p{font-size:14px;color:var(--muted2);line-height:1.7;margin-bottom:10px}
+.part-stat{
+  display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;
+}
+.stat-pill{
+  font-family:'Space Mono',monospace;font-size:10px;
+  padding:4px 10px;border-radius:4px;
+  background:rgba(0,224,160,0.08);
+  color:var(--accent2);border:1px solid rgba(0,224,160,0.15);
+  letter-spacing:0.04em;
+}
+
+/* QUIZ */
+.quiz-wrap{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:12px;padding:28px;
+  margin-bottom:32px;
+}
+.quiz-q{
+  font-family:'Syne',sans-serif;font-weight:700;
+  font-size:18px;margin-bottom:20px;
+}
+.quiz-options{display:flex;flex-direction:column;gap:8px;margin-bottom:20px}
+.quiz-opt{
+  padding:12px 16px;border-radius:6px;
+  border:1px solid var(--border);
+  background:transparent;color:var(--muted2);
+  cursor:pointer;text-align:left;font-size:14px;
+  font-family:'Literata',serif;
+  transition:all 0.15s;
+}
+.quiz-opt:hover{border-color:var(--border2);color:var(--text)}
+.quiz-opt.correct{background:rgba(0,224,160,0.1);border-color:rgba(0,224,160,0.4);color:var(--accent)}
+.quiz-opt.wrong{background:rgba(255,70,102,0.08);border-color:rgba(255,70,102,0.3);color:#ff8aa0}
+.quiz-feedback{
+  font-size:14px;color:var(--muted2);
+  padding:12px 16px;border-radius:6px;
+  background:rgba(255,255,255,0.03);
+  display:none;
+}
+.quiz-feedback.visible{display:block}
+.quiz-nav{
+  display:flex;gap:10px;margin-top:16px;align-items:center;
+}
+.quiz-progress{
+  font-family:'Space Mono',monospace;font-size:11px;
+  color:var(--muted);margin-left:auto;
+}
+
+/* CHAIN REACTION SIMULATOR */
+#chain-canvas{
+  display:block;width:100%;
+  border-radius:0 0 12px 12px;
+}
+.sim-controls{
+  padding:12px 16px;border-top:1px solid var(--border);
+  display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+}
+.sim-controls label{
+  font-family:'Space Mono',monospace;font-size:10px;
+  color:var(--muted);letter-spacing:0.05em;text-transform:uppercase;
+}
+.sim-controls input[type=range]{
+  accent-color:var(--accent);width:100px;
+}
+
+/* Fusion sim */
+#fusion-canvas{display:block;width:100%;border-radius:0 0 12px 12px}
+
+/* Info cards grid */
+.info-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
+  gap:12px;margin-bottom:48px;
+}
+.info-card{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:8px;padding:16px;
+}
+.info-card .ic-icon{font-size:22px;margin-bottom:8px}
+.info-card .ic-title{
+  font-family:'Syne',sans-serif;font-weight:700;
+  font-size:13px;margin-bottom:4px;
+}
+.info-card .ic-val{
+  font-family:'Space Mono',monospace;font-size:12px;
+  color:var(--accent);
+}
+
+/* Comparison table */
+.compare-table{width:100%;border-collapse:collapse;margin-bottom:48px;font-size:14px}
+.compare-table th{
+  font-family:'Space Mono',monospace;font-size:10px;
+  letter-spacing:0.08em;text-transform:uppercase;
+  color:var(--muted);font-weight:400;
+  padding:10px 14px;border-bottom:1px solid var(--border);
+  text-align:left;
+}
+.compare-table td{
+  padding:12px 14px;border-bottom:1px solid var(--border);
+  color:var(--muted2);vertical-align:top;
+}
+.compare-table tr:last-child td{border-bottom:none}
+.compare-table td:first-child{color:var(--text);font-weight:400;font-family:'Syne',sans-serif;font-size:15px}
+.td-fis{color:var(--fission2) !important}
+.td-fus{color:var(--fusion2) !important}
+
+/* Tooltip */
+.tooltip{
+  position:fixed;z-index:500;
+  background:#1a2428;border:1px solid var(--border2);
+  border-radius:6px;padding:8px 12px;
+  font-size:12px;color:var(--muted2);
+  pointer-events:none;max-width:200px;
+  line-height:1.5;display:none;
+}
+
+/* Animations */
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes glow{0%,100%{opacity:0.5}50%{opacity:1}}
+</style>
+</head>
+<body>
+
+<div class="tooltip" id="tooltip"></div>
+
+<nav>
+  <div class="nav-brand">Nuclear<span>Explorer</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showSection('home')">Inicio</button>
+    <button class="nav-tab" onclick="showSection('fision')">Fisión</button>
+    <button class="nav-tab" onclick="showSection('fusion')">Fusión</button>
+    <button class="nav-tab" onclick="showSection('reactor')">Reactor</button>
+    <button class="nav-tab" onclick="showSection('comparar')">Comparar</button>
+    <button class="nav-tab" onclick="showSection('quiz')">Quiz</button>
+  </div>
+</nav>
+
+<!-- HOME -->
+<section class="section active" id="sec-home">
+  <div class="hero">
+    <div class="hero-bg"></div>
+    <canvas id="atom-canvas" width="500" height="500"></canvas>
+    <div style="position:relative">
+      <div class="hero-title">
+        <div>FÍSICA</div>
+        <div class="line2">NUCLEAR</div>
+      </div>
+      <div class="hero-sub">Fisión · Fusión · Reactores · Simulaciones interactivas</div>
+      <div class="hero-cards">
+        <div class="hero-card fission" onclick="showSection('fision')">
+          <div class="hc-icon">💥</div>
+          <div class="hc-title">Fisión Nuclear</div>
+          <div class="hc-desc">Un núcleo pesado se divide liberando energía masiva. Base de los reactores actuales.</div>
+          <span class="hc-tag">Explorar →</span>
+        </div>
+        <div class="hero-card fusion" onclick="showSection('fusion')">
+          <div class="hc-icon">☀️</div>
+          <div class="hc-title">Fusión Nuclear</div>
+          <div class="hc-desc">Dos núcleos se unen como en el Sol. La energía del futuro.</div>
+          <span class="hc-tag">Explorar →</span>
+        </div>
+        <div class="hero-card reactor" onclick="showSection('reactor')">
+          <div class="hc-icon">⚛️</div>
+          <div class="hc-title">Anatomía del Reactor</div>
+          <div class="hc-desc">Todas las partes de un reactor nuclear explicadas con diagramas.</div>
+          <span class="hc-tag">Explorar →</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FISION -->
+<section class="section" id="sec-fision">
+  <div class="content">
+    <div class="section-header">
+      <div class="section-eyebrow">Reacción nuclear</div>
+      <div class="section-title"><span class="fission-color">Fisión</span> Nuclear</div>
+    </div>
+
+    <div class="explainer">
+      <div class="explainer-text">
+        <h3>¿Qué es la fisión?</h3>
+        <p>La fisión ocurre cuando un neutrón impacta un núcleo pesado (como Uranio-235 o Plutonio-239), haciéndolo inestable. El núcleo se divide en dos fragmentos más pequeños, liberando 2-3 neutrones adicionales y una cantidad enorme de energía en forma de calor y radiación.</p>
+        <p>Cada fisión libera ~200 MeV de energía — 50 millones de veces más que quemar un átomo de carbono.</p>
+        <ul>
+          <li>1 kg de U-235 = energía de ~3,000 toneladas de carbón</li>
+          <li>Los neutrones liberados causan más fisiones (reacción en cadena)</li>
+          <li>El calor generado produce vapor que mueve turbinas</li>
+          <li>Controlada = reactor nuclear | No controlada = bomba atómica</li>
+        </ul>
+      </div>
+      <div>
+        <div class="sim-panel">
+          <div class="sim-header">
+            <span class="sim-title">Simulación de fisión</span>
+            <button class="sim-btn" onclick="triggerFission()">▶ Iniciar</button>
+          </div>
+          <svg class="sim" id="fision-svg" viewBox="0 0 380 280" height="280"></svg>
+        </div>
+      </div>
+    </div>
+
+    <h3 style="font-family:'Syne',sans-serif;font-weight:700;font-size:20px;margin-bottom:20px">Pasos de la reacción</h3>
+    <div class="steps">
+      <div class="step-item fission-step">
+        <div class="step-num">01</div>
+        <div class="step-body">
+          <h4>Neutrón libre impacta U-235</h4>
+          <p>Un neutrón térmico (lento) es absorbido por el núcleo de Uranio-235. Esto lo convierte brevemente en U-236, un estado extremadamente inestable que oscila y se deforma.</p>
+        </div>
+      </div>
+      <div class="step-item fission-step">
+        <div class="step-num">02</div>
+        <div class="step-body">
+          <h4>El núcleo se deforma y rompe</h4>
+          <p>En billonésimas de segundo, el núcleo se alarga como una gota y se divide en dos fragmentos: típicamente Kriptón-92 y Bario-141. Las fuerzas electrostáticas los repelen violentamente.</p>
+        </div>
+      </div>
+      <div class="step-item fission-step">
+        <div class="step-num">03</div>
+        <div class="step-body">
+          <h4>Liberación de neutrones y energía</h4>
+          <p>Se liberan 2 o 3 neutrones rápidos y ~200 MeV de energía (calor cinético + radiación gamma). La diferencia de masa entre el núcleo original y los productos se convierte en energía: E = mc².</p>
+        </div>
+      </div>
+      <div class="step-item fission-step">
+        <div class="step-num">04</div>
+        <div class="step-body">
+          <h4>Reacción en cadena</h4>
+          <p>Cada neutrón liberado puede fisionar otro átomo de U-235, que libera más neutrones... Si el sistema tiene masa crítica y sin moderador, la reacción se propaga exponencialmente.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chain reaction sim -->
+    <div class="sim-panel" style="margin-bottom:48px">
+      <div class="sim-header">
+        <span class="sim-title">Reacción en cadena — simulador</span>
+        <button class="sim-btn" id="chain-btn" onclick="startChain()">▶ Iniciar</button>
+      </div>
+      <canvas id="chain-canvas" height="320"></canvas>
+      <div class="sim-controls">
+        <label>Enriquecimiento U-235:</label>
+        <input type="range" id="enrichment" min="1" max="100" value="30" oninput="updateEnrichment()">
+        <span id="enrich-val" style="font-family:'Space Mono',monospace;font-size:11px;color:var(--accent)">30%</span>
+        <span id="chain-status" style="font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);margin-left:auto"></span>
+      </div>
+    </div>
+
+    <div class="energy-compare">
+      <h3>Comparación de energía por combustible</h3>
+      <div class="energy-row">
+        <span class="energy-label">Carbón (1 kg)</span>
+        <div class="energy-bar-bg"><div class="energy-bar-fill" style="width:0.003%;background:#888;min-width:3px" id="bar-coal"></div></div>
+        <span class="energy-val">~30 MJ</span>
+      </div>
+      <div class="energy-row">
+        <span class="energy-label">Gas natural (1 kg)</span>
+        <div class="energy-bar-bg"><div class="energy-bar-fill" style="width:0.004%;background:#aaa;min-width:4px" id="bar-gas"></div></div>
+        <span class="energy-val">~55 MJ</span>
+      </div>
+      <div class="energy-row">
+        <span class="energy-label">U-235 fisión (1 kg)</span>
+        <div class="energy-bar-bg"><div class="energy-bar-fill" style="width:100%;background:var(--fission)" id="bar-u235"></div></div>
+        <span class="energy-val">~83,000,000 MJ</span>
+      </div>
+      <div class="energy-row">
+        <span class="energy-label">D-T fusión (1 kg)</span>
+        <div class="energy-bar-bg"><div class="energy-bar-fill" style="width:100%;background:var(--fusion)" id="bar-dt"></div></div>
+        <span class="energy-val">~337,000,000 MJ</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FUSION -->
+<section class="section" id="sec-fusion">
+  <div class="content">
+    <div class="section-header">
+      <div class="section-eyebrow">Reacción nuclear</div>
+      <div class="section-title"><span class="fusion-color">Fusión</span> Nuclear</div>
+    </div>
+
+    <div class="explainer">
+      <div class="explainer-text">
+        <h3>¿Qué es la fusión?</h3>
+        <p>La fusión es el proceso que alimenta al Sol. Dos núcleos ligeros (generalmente Deuterio y Tritio — isótopos del hidrógeno) se fusionan bajo temperaturas y presiones extremas para formar un núcleo más pesado, liberando cantidades colosales de energía.</p>
+        <p>Para que ocurra, los núcleos deben superar la repulsión electromagnética y acercarse lo suficiente para que actúe la fuerza nuclear fuerte (~10⁻¹⁵ metros).</p>
+        <ul>
+          <li>Temperatura necesaria: >100 millones de °C</li>
+          <li>D + T → He-4 + neutrón + 17.6 MeV</li>
+          <li>4× más energía por kg que la fisión</li>
+          <li>Sin residuos radiactivos de larga vida</li>
+          <li>Combustible: deuterio del agua del mar (casi ilimitado)</li>
+        </ul>
+      </div>
+      <div>
+        <div class="sim-panel">
+          <div class="sim-header">
+            <span class="sim-title">Simulación D-T fusion</span>
+            <button class="sim-btn" onclick="triggerFusion()">▶ Fusionar</button>
+          </div>
+          <svg class="sim" id="fusion-svg" viewBox="0 0 380 280" height="280"></svg>
+        </div>
+      </div>
+    </div>
+
+    <h3 style="font-family:'Syne',sans-serif;font-weight:700;font-size:20px;margin-bottom:20px">Cómo funciona la fusión D-T</h3>
+    <div class="steps">
+      <div class="step-item fusion-step">
+        <div class="step-num">01</div>
+        <div class="step-body">
+          <h4>Calentamiento del plasma</h4>
+          <p>El gas de D-T se calienta a más de 150 millones de grados, superando la temperatura del núcleo solar. A estas temperaturas, los electrones se separan de los núcleos: la materia se convierte en plasma.</p>
+        </div>
+      </div>
+      <div class="step-item fusion-step">
+        <div class="step-num">02</div>
+        <div class="step-body">
+          <h4>Confinamiento magnético (Tokamak)</h4>
+          <p>El plasma ionizado no puede tocar ninguna pared (se evaporaría). Campos magnéticos toroidales potentísimos (5-15 Tesla) confinan el plasma en forma de dona. Este es el principio del Tokamak y del reactor ITER.</p>
+        </div>
+      </div>
+      <div class="step-item fusion-step">
+        <div class="step-num">03</div>
+        <div class="step-body">
+          <h4>Reacción de fusión</h4>
+          <p>Deuterio (1 protón + 1 neutrón) y Tritio (1 protón + 2 neutrones) se fusionan en Helio-4 (2p + 2n). La diferencia de masa (~0.3%) se convierte en energía cinética del neutrón resultante: 17.6 MeV por reacción.</p>
+        </div>
+      </div>
+      <div class="step-item fusion-step">
+        <div class="step-num">04</div>
+        <div class="step-body">
+          <h4>Captación de energía</h4>
+          <p>Los neutrones de alta energía escapan del campo magnético e impactan la pared del reactor ("blanket"), transfiriendo calor. Ese calor genera vapor y electricidad igual que en una central térmica convencional.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tokamak SVG -->
+    <div class="sim-panel" style="margin-bottom:48px">
+      <div class="sim-header">
+        <span class="sim-title">Tokamak — sección transversal</span>
+        <button class="sim-btn" onclick="togglePlasma()">▶ Activar plasma</button>
+      </div>
+      <svg id="tokamak-svg" viewBox="0 0 600 360" style="display:block;width:100%;background:transparent">
+        <defs>
+          <radialGradient id="pglow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#7dc4ff" stop-opacity="0.9"/>
+            <stop offset="60%" stop-color="#3b9eff" stop-opacity="0.5"/>
+            <stop offset="100%" stop-color="#3b9eff" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <!-- Outer shell -->
+        <ellipse cx="300" cy="180" rx="220" ry="155" fill="none" stroke="#1e3a4a" stroke-width="28"/>
+        <ellipse cx="300" cy="180" rx="220" ry="155" fill="none" stroke="#2a5060" stroke-width="2"/>
+        <!-- Blanket -->
+        <ellipse cx="300" cy="180" rx="185" ry="125" fill="rgba(0,100,80,0.12)" stroke="#1a5040" stroke-width="14"/>
+        <ellipse cx="300" cy="180" rx="185" ry="125" fill="none" stroke="#1e6050" stroke-width="1.5"/>
+        <!-- Vacuum vessel -->
+        <ellipse cx="300" cy="180" rx="165" ry="108" fill="rgba(0,50,40,0.2)" stroke="#0d3530" stroke-width="8"/>
+        <!-- Plasma donut -->
+        <ellipse cx="300" cy="180" rx="138" ry="86" fill="rgba(59,158,255,0.07)" stroke="rgba(59,158,255,0.3)" stroke-width="1" id="plasma-ring"/>
+        <ellipse cx="300" cy="180" rx="100" ry="55" fill="rgba(6,8,10,0.9)" stroke="rgba(0,224,160,0.1)" stroke-width="1"/>
+        <!-- Plasma glow -->
+        <ellipse cx="300" cy="180" rx="118" ry="70" fill="url(#pglow)" id="plasma-glow" opacity="0"/>
+        <!-- Magnetic coils (simplified) -->
+        <g stroke="#00e0a0" stroke-width="2.5" fill="none" opacity="0.7">
+          <ellipse cx="300" cy="180" rx="148" ry="96" stroke-dasharray="4 180" stroke-dashoffset="-2"/>
+          <!-- 8 coils evenly spaced -->
+          <line x1="152" y1="180" x2="448" y2="180" stroke-width="0" />
+        </g>
+        <!-- Coil rings -->
+        <g stroke="rgba(0,224,160,0.5)" stroke-width="2.5" fill="none">
+          <ellipse cx="300" cy="180" rx="148" ry="96" stroke-dasharray="12 42"/>
+        </g>
+        <!-- Labels -->
+        <text x="300" y="36" text-anchor="middle" font-family="Space Mono,monospace" font-size="10" fill="#6b8a92" letter-spacing="2">BOBINAS MAGNÉTICAS TOROIDALES</text>
+        <line x1="300" y1="44" x2="300" y2="80" stroke="#1e3a4a" stroke-width="1"/>
+        <!-- Blanket label -->
+        <text x="82" y="110" text-anchor="middle" font-family="Space Mono,monospace" font-size="9" fill="#00b87f">BLANKET</text>
+        <line x1="100" y1="118" x2="122" y2="135" stroke="#00b87f" stroke-width="0.8" opacity="0.5"/>
+        <!-- Plasma label -->
+        <text x="300" y="195" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="13" fill="rgba(59,158,255,0.5)" id="plasma-label">PLASMA D-T</text>
+        <!-- Vacuum label -->
+        <text x="490" y="135" text-anchor="start" font-family="Space Mono,monospace" font-size="9" fill="#6b8a92">VACÍO</text>
+        <line x1="490" y1="140" x2="465" y2="155" stroke="#6b8a92" stroke-width="0.8" opacity="0.5"/>
+        <!-- Temperature indicator -->
+        <text x="300" y="335" text-anchor="middle" font-family="Space Mono,monospace" font-size="10" fill="#6b8a92" id="temp-indicator">TEMPERATURA PLASMA: — °C</text>
+      </svg>
+    </div>
+
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="ic-icon">🌡️</div>
+        <div class="ic-title">Temperatura plasma</div>
+        <div class="ic-val">&gt;150,000,000 °C</div>
+      </div>
+      <div class="info-card">
+        <div class="ic-icon">🧲</div>
+        <div class="ic-title">Campo magnético ITER</div>
+        <div class="ic-val">11.8 Tesla</div>
+      </div>
+      <div class="info-card">
+        <div class="ic-icon">⚡</div>
+        <div class="ic-title">Energía liberada D-T</div>
+        <div class="ic-val">17.6 MeV / reacción</div>
+      </div>
+      <div class="info-card">
+        <div class="ic-icon">💧</div>
+        <div class="ic-title">Deuterio en 1 litro H₂O</div>
+        <div class="ic-val">~0.03 g</div>
+      </div>
+      <div class="info-card">
+        <div class="ic-icon">📅</div>
+        <div class="ic-title">ITER — primera fusión</div>
+        <div class="ic-val">~2035 (objetivo)</div>
+      </div>
+      <div class="info-card">
+        <div class="ic-icon">🌍</div>
+        <div class="ic-title">Países en ITER</div>
+        <div class="ic-val">35 naciones</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- REACTOR -->
+<section class="section" id="sec-reactor">
+  <div class="content">
+    <div class="section-header">
+      <div class="section-eyebrow">Ingeniería nuclear</div>
+      <div class="section-title">Anatomía del <span class="reactor-color">Reactor</span></div>
+    </div>
+
+    <p style="color:var(--muted2);margin-bottom:32px;font-size:15px">Un reactor de agua a presión (PWR) es el tipo más común en el mundo. Convierte calor nuclear en electricidad mediante vapor. Haz clic en cada parte para ver detalles.</p>
+
+    <!-- Full reactor SVG diagram -->
+    <div class="sim-panel" style="margin-bottom:32px">
+      <div class="sim-header">
+        <span class="sim-title">Reactor PWR — diagrama interactivo</span>
+        <span style="font-family:'Space Mono',monospace;font-size:10px;color:var(--muted)">Clic en cada parte</span>
+      </div>
+      <svg id="reactor-svg" viewBox="0 0 680 420" style="display:block;width:100%">
+        <!-- Primary loop -->
+        <!-- Reactor vessel -->
+        <g id="rpart-vessel" style="cursor:pointer" onclick="showPart('vessel')">
+          <rect x="60" y="60" width="140" height="200" rx="12" fill="rgba(0,100,70,0.12)" stroke="rgba(0,224,160,0.4)" stroke-width="2"/>
+          <rect x="72" y="72" width="116" height="176" rx="8" fill="rgba(0,60,50,0.3)" stroke="rgba(0,224,160,0.2)" stroke-width="1"/>
+          <!-- Core inside -->
+          <rect x="90" y="100" width="80" height="120" rx="4" fill="rgba(255,107,43,0.15)" stroke="rgba(255,107,43,0.5)" stroke-width="1.5"/>
+          <!-- Fuel rods -->
+          <rect x="96" y="106" width="8" height="108" rx="2" fill="rgba(255,150,60,0.4)"/>
+          <rect x="108" y="106" width="8" height="108" rx="2" fill="rgba(255,150,60,0.4)"/>
+          <rect x="120" y="106" width="8" height="108" rx="2" fill="rgba(255,150,60,0.4)"/>
+          <rect x="132" y="106" width="8" height="108" rx="2" fill="rgba(255,150,60,0.4)"/>
+          <rect x="144" y="106" width="8" height="108" rx="2" fill="rgba(255,150,60,0.4)"/>
+          <!-- Control rods -->
+          <rect x="100" y="72" width="6" height="60" rx="2" fill="rgba(100,100,200,0.7)" id="cr1"/>
+          <rect x="124" y="72" width="6" height="60" rx="2" fill="rgba(100,100,200,0.7)" id="cr2"/>
+          <rect x="148" y="72" width="6" height="60" rx="2" fill="rgba(100,100,200,0.7)" id="cr3"/>
+          <text x="130" y="52" text-anchor="middle" font-family="Space Mono,monospace" font-size="9" fill="rgba(100,100,200,0.9)">BARRAS CONTROL</text>
+          <text x="130" y="290" text-anchor="middle" font-family="Space Mono,monospace" font-size="10" fill="rgba(0,224,160,0.8)">VASIJA</text>
+          <text x="130" y="302" text-anchor="middle" font-family="Space Mono,monospace" font-size="9" fill="rgba(255,107,43,0.7)">NÚCLEO</text>
+        </g>
+
+        <!-- Pressurizer -->
+        <g id="rpart-press" style="cursor:pointer" onclick="showPart('pressurizer')">
+          <rect x="240" y="40" width="50" height="90" rx="8" fill="rgba(255,180,30,0.1)" stroke="rgba(255,180,30,0.4)" stroke-width="1.5"/>
+          <text x="265" y="148" text-anchor="middle" font-family="Space Mono,monospace" font-size="8" fill="rgba(255,180,30,0.8)">PRESURI-</text>
+          <text x="265" y="158" text-anchor="middle" font-family="Space Mono,monospace" font-size="8" fill="rgba(255,180,30,0.8)">ZADOR</text>
+        </g>
+
+        <!-- Steam generator -->
+        <g id="rpart-steam" style="cursor:pointer" onclick="showPart('steam')">
+          <rect x="340" y="40" width="80" height="180" rx="10" fill="rgba(59,158,255,0.08)" stroke="rgba(59,158,255,0.4)" stroke-width="1.5"/>
+          <!-- Tubes inside -->
+          <line x1="355" y1="80" x2="355" y2="200" stroke="rgba(255,107,43,0.4)" stroke-width="1.5"/>
+          <line x1="365" y1="80" x2="365" y2="200" stroke="rgba(255,107,43,0.4)" stroke-width="1.5"/>
+          <line x1="375" y1="80" x2="375" y2="200" stroke="rgba(255,107,43,0.4)" stroke-width="1.5"/>
+          <line x1="385" y1="80" x2="385" y2="200" stroke="rgba(255,107,43,0.4)" stroke-width="1.5"/>
+          <line x1="395" y1="80" x2="395" y2="200" stroke="rgba(255,107,43,0.4)" stroke-width="1.5"/>
+          <line x1="405" y1="80" x2="405" y2="200" stroke="rgba(255,107,43,0.4)" stroke-width="1.5"/>
+          <text x="380" y="238" text-anchor="middle" font-family="Space Mono,monospace" font-size="9" fill="rgba(59,158,255,0.8)">GENERADOR</text>
+          <text x="380" y="249" text-anchor="middle" font-family="Space Mono,monospace" font-size="9" fill="rgba(59,158,255,0.8)">DE VAPOR</text>
+        </g>
+
+        <!-- Turbine -->
+        <g id="rpart-turbine" style="cursor:pointer" onclick="showPart('turbine')">
+          <ellipse cx="520" cy="100" rx="45" ry="45" fill="rgba(0,224,160,0.06)" stroke="rgba(0,224,160,0.35)" stroke-width="1.5"/>
+          <!-- Blades -->
+          <g transform="translate(520,100)" id="turbine-blades">
+            <line x1="0" y1="-38" x2="0" y2="38" stroke="rgba(0,224,160,0.3)" stroke-width="2"/>
+            <line x1="-38" y1="0" x2="38" y2="0" stroke="rgba(0,224,160,0.3)" stroke-width="2"/>
+            <line x1="-27" y1="-27" x2="27" y2="27" stroke="rgba(0,224,160,0.3)" stroke-width="2"/>
+            <line x1="27" y1="-27" x2="-27" y2="27" stroke="rgba(0,224,160,0.3)" stroke-width="2"/>
+            <circle cx="0" cy="0" r="6" fill="rgba(0,224,160,0.4)"/>
+          </g>
+          <text x="520" y="163" text-anchor="middle" font-family="Space Mono,monospace" font-size="9" fill="rgba(0,224,160,0.8)">TURBINA</text>
+        </g>
+
+        <!-- Generator -->
+        <g id="rpart-gen" style="cursor:pointer" onclick="showPart('generator')">
+          <rect x="580" y="60" width="70" height="70" rx="8" fill="rgba(255,200,0,0.06)" stroke="rgba(255,200,0,0.3)" stroke-width="1.5"/>
+          <text x="615" y="91" text-anchor="middle" font-family="Space Mono,monospace" font-size="9" fill="rgba(255,200,0,0.8)">GENE-</text>
+          <text x="615" y="103" text-anchor="middle" font-family="Space Mono,monospace" font-size="9" fill="rgba(255,200,0,0.8)">RADOR</text>
+          <text x="615" y="148" text-anchor="middle" font-family="Space Mono,monospace" font-size="8" fill="rgba(255,200,0,0.5)">⚡ ELÉCTRICO</text>
+        </g>
+
+        <!-- Condenser -->
+        <g id="rpart-cond" style="cursor:pointer" onclick="showPart('condenser')">
+          <rect x="460" y="280" width="100" height="50" rx="6" fill="rgba(59,158,255,0.08)" stroke="rgba(59,158,255,0.3)" stroke-width="1.5"/>
+          <text x="510" y="309" text-anchor="middle" font-family="Space Mono,monospace" font-size="9" fill="rgba(59,158,255,0.7)">CONDENSADOR</text>
+        </g>
+
+        <!-- Pump primary -->
+        <g id="rpart-pump" style="cursor:pointer" onclick="showPart('pump')">
+          <circle cx="240" cy="220" r="22" fill="rgba(255,107,43,0.08)" stroke="rgba(255,107,43,0.35)" stroke-width="1.5"/>
+          <text x="240" y="225" text-anchor="middle" font-family="Space Mono,monospace" font-size="8" fill="rgba(255,107,43,0.8)">BOMBA</text>
+          <text x="240" y="258" text-anchor="middle" font-family="Space Mono,monospace" font-size="8" fill="rgba(255,107,43,0.6)">PRIMARIA</text>
+        </g>
+
+        <!-- PIPES primary loop (hot leg) -->
+        <path d="M200 130 Q220 130 240 130 L240 198" fill="none" stroke="rgba(255,107,43,0.5)" stroke-width="5" stroke-linecap="round"/>
+        <path d="M240 242 L240 280 Q240 310 270 310 L340 310 Q380 310 380 280 L380 220" fill="none" stroke="rgba(59,158,255,0.4)" stroke-width="5" stroke-linecap="round"/>
+        <path d="M200 200 Q215 200 230 200" fill="none" stroke="rgba(255,107,43,0.3)" stroke-width="3" stroke-dasharray="4 3"/>
+
+        <!-- Hot leg label -->
+        <text x="220" y="125" font-family="Space Mono,monospace" font-size="8" fill="rgba(255,107,43,0.6)">CIRCUITO 1°</text>
+
+        <!-- Steam pipe (secondary loop) -->
+        <path d="M420 80 L480 80 L520 56" fill="none" stroke="rgba(59,158,255,0.5)" stroke-width="4" stroke-linecap="round"/>
+        <!-- Return condensate -->
+        <path d="M520 145 L520 260 L510 260 L510 280" fill="none" stroke="rgba(59,158,255,0.35)" stroke-width="3" stroke-linecap="round"/>
+        <path d="M460 305 L420 305 Q390 305 390 270 L390 220" fill="none" stroke="rgba(59,158,255,0.35)" stroke-width="3" stroke-linecap="round"/>
+        <!-- Generator shaft -->
+        <line x1="565" y1="100" x2="580" y2="100" stroke="rgba(255,200,0,0.4)" stroke-width="4"/>
+
+        <!-- Containment dome outline -->
+        <path d="M20 380 L20 160 Q20 20 130 20 L280 20 Q300 20 300 60 L300 380 Z" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1.5" stroke-dasharray="6 4"/>
+        <text x="20" y="398" font-family="Space Mono,monospace" font-size="8" fill="rgba(255,255,255,0.2)" letter-spacing="2">CONTENEDOR DE HORMIGÓN</text>
+
+        <!-- Cooling water in/out -->
+        <path d="M510 330 L510 380 Q510 400 530 400 L660 400" fill="none" stroke="rgba(59,158,255,0.25)" stroke-width="3" stroke-linecap="round"/>
+        <text x="580" y="395" font-family="Space Mono,monospace" font-size="8" fill="rgba(59,158,255,0.4)">AGUA ENFRIAMIENTO</text>
+      </svg>
+    </div>
+
+    <!-- Part details -->
+    <div class="reactor-wrap">
+      <div class="reactor-tabs">
+        <button class="rtab active" onclick="showPart('vessel')">Vasija</button>
+        <button class="rtab" onclick="showPart('fuel')">Combustible</button>
+        <button class="rtab" onclick="showPart('pressurizer')">Presurizador</button>
+        <button class="rtab" onclick="showPart('steam')">Gen. Vapor</button>
+        <button class="rtab" onclick="showPart('turbine')">Turbina</button>
+        <button class="rtab" onclick="showPart('generator')">Generador</button>
+        <button class="rtab" onclick="showPart('condenser')">Condensador</button>
+        <button class="rtab" onclick="showPart('pump')">Bombas</button>
+        <button class="rtab" onclick="showPart('control')">Control</button>
+      </div>
+      <div id="part-detail" class="reactor-panel active">
+        <div class="part-info" id="part-info-text">
+          <h3>Vasija del reactor</h3>
+          <div class="part-role">Contenedor principal</div>
+          <p>La vasija de presión del reactor (RPV) es el corazón del sistema. Es un cilindro de acero especial de hasta 20 cm de espesor que contiene el núcleo activo, el moderador (agua) y el refrigerante primario.</p>
+          <p>Opera a ~155 bar de presión y ~325°C. Debe resistir décadas de bombardeo neutrónico sin perder integridad estructural.</p>
+          <div class="part-stat">
+            <span class="stat-pill">Presión: 155 bar</span>
+            <span class="stat-pill">Temp: 285–325°C</span>
+            <span class="stat-pill">Acero inoxidable + Inconel</span>
+            <span class="stat-pill">Vida útil: 60 años</span>
+          </div>
+        </div>
+        <svg viewBox="0 0 220 220" style="width:100%;max-width:220px">
+          <rect x="40" y="20" width="140" height="180" rx="12" fill="rgba(0,60,50,0.3)" stroke="rgba(0,224,160,0.4)" stroke-width="2"/>
+          <rect x="55" y="40" width="110" height="140" rx="6" fill="rgba(255,107,43,0.08)" stroke="rgba(255,107,43,0.3)" stroke-width="1.5"/>
+          <!-- Fuel assemblies grid -->
+          <g fill="rgba(255,150,60,0.5)">
+            <rect x="65" y="50" width="10" height="120" rx="2"/>
+            <rect x="80" y="50" width="10" height="120" rx="2"/>
+            <rect x="95" y="50" width="10" height="120" rx="2"/>
+            <rect x="110" y="50" width="10" height="120" rx="2"/>
+            <rect x="125" y="50" width="10" height="120" rx="2"/>
+            <rect x="140" y="50" width="10" height="120" rx="2"/>
+          </g>
+          <!-- Water (moderator) fill -->
+          <rect x="55" y="40" width="110" height="140" rx="6" fill="rgba(59,158,255,0.06)" stroke="none"/>
+          <text x="110" y="210" text-anchor="middle" font-family="Space Mono,monospace" font-size="9" fill="rgba(0,224,160,0.6)">SECCIÓN TRANSVERSAL</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPARAR -->
+<section class="section" id="sec-comparar">
+  <div class="content">
+    <div class="section-header">
+      <div class="section-eyebrow">Análisis</div>
+      <div class="section-title">Fisión <span style="opacity:0.3">vs</span> Fusión</div>
+    </div>
+    <table class="compare-table">
+      <thead>
+        <tr>
+          <th>Característica</th>
+          <th class="td-fis">Fisión</th>
+          <th class="td-fus">Fusión</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Reacción</td><td>Núcleo pesado se divide</td><td>Núcleos ligeros se unen</td></tr>
+        <tr><td>Combustible</td><td>Uranio-235, Plutonio-239</td><td>Deuterio + Tritio</td></tr>
+        <tr><td>Disponibilidad</td><td>Minería de uranio (limitado)</td><td>Deuterio del mar de agua (casi infinito)</td></tr>
+        <tr><td>Energía por kg</td><td class="td-fis">~83,000,000 MJ/kg</td><td class="td-fus">~337,000,000 MJ/kg</td></tr>
+        <tr><td>Temperatura</td><td>~300°C (refrigerante)</td><td>&gt;150,000,000°C (plasma)</td></tr>
+        <tr><td>Residuos radiactivos</td><td>Sí — vida larga (miles de años)</td><td>Mínimos — tricio (12 años vida media)</td></tr>
+        <tr><td>Riesgo de fusión del núcleo</td><td>Sí (Chernobyl, Fukushima)</td><td>No — el plasma se apaga solo</td></tr>
+        <tr><td>Tecnología</td><td>Comercial desde 1950s</td><td>Experimental — ITER 2035</td></tr>
+        <tr><td>Potencia continua</td><td>✓ Planta base estable</td><td>Aún no demostrado a escala</td></tr>
+        <tr><td>Proliferación nuclear</td><td>Riesgo: subproducto Pu-239</td><td>Sin riesgo de proliferación</td></tr>
+        <tr><td>Emisiones CO₂</td><td>~12 g CO₂/kWh</td><td>~11 g CO₂/kWh (estimado)</td></tr>
+        <tr><td>Costo (2024)</td><td>$60-100/MWh</td><td>Desconocido (no comercial)</td></tr>
+      </tbody>
+    </table>
+
+    <!-- Visual energy comparison -->
+    <div class="sim-panel" style="margin-bottom:32px">
+      <div class="sim-header"><span class="sim-title">Comparación visual — energía liberada</span></div>
+      <svg viewBox="0 0 600 200" style="display:block;width:100%;padding:16px 0">
+        <!-- Coal -->
+        <text x="20" y="40" font-family="Space Mono,monospace" font-size="9" fill="var(--muted)">CARBÓN</text>
+        <rect x="20" y="48" width="3" height="16" rx="1" fill="#666"/>
+        <text x="28" y="61" font-family="Space Mono,monospace" font-size="8" fill="var(--muted)">30 MJ/kg</text>
+        <!-- Gas -->
+        <text x="20" y="90" font-family="Space Mono,monospace" font-size="9" fill="var(--muted)">GAS NATURAL</text>
+        <rect x="20" y="98" width="5" height="16" rx="1" fill="#999"/>
+        <text x="30" y="111" font-family="Space Mono,monospace" font-size="8" fill="var(--muted)">55 MJ/kg</text>
+        <!-- Uranium -->
+        <text x="20" y="140" font-family="Space Mono,monospace" font-size="9" fill="var(--fission2)">URANIO U-235</text>
+        <rect x="20" y="148" width="249" height="16" rx="2" fill="var(--fission)" opacity="0.7"/>
+        <text x="275" y="161" font-family="Space Mono,monospace" font-size="8" fill="var(--fission2)">83,000,000 MJ/kg</text>
+        <!-- DT fusion -->
+        <text x="20" y="190" font-family="Space Mono,monospace" font-size="9" fill="var(--fusion2)">DEUTERIO-TRITIO</text>
+        <rect x="20" y="198" width="565" height="16" rx="2" fill="var(--fusion)" opacity="0.7"/>
+        <text x="10" y="228" font-family="Space Mono,monospace" font-size="8" fill="var(--fusion2)">337,000,000 MJ/kg →</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section class="section" id="sec-quiz">
+  <div class="content">
+    <div class="section-header">
+      <div class="section-eyebrow">Pon a prueba tu conocimiento</div>
+      <div class="section-title">Quiz <span class="reactor-color">Nuclear</span></div>
+    </div>
+    <div class="quiz-wrap" id="quiz-container">
+      <div class="quiz-q" id="quiz-question"></div>
+      <div class="quiz-options" id="quiz-options"></div>
+      <div class="quiz-feedback" id="quiz-feedback"></div>
+      <div class="quiz-nav">
+        <button class="sim-btn" id="quiz-next" onclick="nextQuestion()" style="display:none">Siguiente →</button>
+        <button class="sim-btn" id="quiz-restart" onclick="restartQuiz()" style="display:none">Reiniciar</button>
+        <span class="quiz-progress" id="quiz-progress"></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+// ===== NAV =====
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('sec-' + id).classList.add('active');
+  const tabs = document.querySelectorAll('.nav-tab');
+  const idx = ['home','fision','fusion','reactor','comparar','quiz'].indexOf(id);
+  if (tabs[idx]) tabs[idx].classList.add('active');
+  window.scrollTo(0,0);
+  if (id === 'home') initAtom();
+  if (id === 'fision') initFisionSVG();
+  if (id === 'fusion') initFusionSVG();
+  if (id === 'quiz') initQuiz();
+}
+
+// ===== ATOM BACKGROUND =====
+function initAtom() {
+  const c = document.getElementById('atom-canvas');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  let t = 0;
+  function draw() {
+    ctx.clearRect(0,0,500,500);
+    const cx = 250, cy = 250;
+    // Nucleus
+    ctx.beginPath();
+    ctx.arc(cx, cy, 18, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(0,224,160,0.9)';
+    ctx.fill();
+    // 3 orbits
+    const orbits = [
+      {rx:160, ry:60, angle:0},
+      {rx:160, ry:60, angle:Math.PI/3},
+      {rx:160, ry:60, angle:Math.PI*2/3},
+    ];
+    orbits.forEach((o,i) => {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(o.angle);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, o.rx, o.ry, 0, 0, Math.PI*2);
+      ctx.strokeStyle = 'rgba(0,224,160,0.35)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      // Electron
+      const et = t * (0.8 + i * 0.3);
+      const ex = Math.cos(et) * o.rx;
+      const ey = Math.sin(et) * o.ry;
+      ctx.beginPath();
+      ctx.arc(ex, ey, 5, 0, Math.PI*2);
+      ctx.fillStyle = 'rgba(0,224,160,0.8)';
+      ctx.fill();
+      ctx.restore();
+    });
+    t += 0.018;
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+initAtom();
+
+// ===== FISION SVG ANIMATION =====
+function initFisionSVG() {
+  const svg = document.getElementById('fision-svg');
+  if (!svg) return;
+  svg.innerHTML = `
+    <defs>
+      <radialGradient id="ucore" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#ff9560"/>
+        <stop offset="100%" stop-color="#c84010"/>
+      </radialGradient>
+    </defs>
+    <!-- U-235 nucleus -->
+    <circle cx="190" cy="140" r="32" fill="url(#ucore)" id="u235"/>
+    <text x="190" y="135" text-anchor="middle" font-family="Space Mono,monospace" font-size="10" fill="white" font-weight="bold">U-235</text>
+    <text x="190" y="148" text-anchor="middle" font-family="Space Mono,monospace" font-size="8" fill="rgba(255,255,255,0.7)">92 p · 143 n</text>
+    <!-- Incoming neutron -->
+    <circle cx="60" cy="140" r="7" fill="#f5e642" id="neutron-in"/>
+    <text x="60" y="170" text-anchor="middle" font-family="Space Mono,monospace" font-size="8" fill="#f5e642">n⁰</text>
+    <!-- Labels -->
+    <text x="190" y="200" text-anchor="middle" font-family="Space Mono,monospace" font-size="9" fill="rgba(255,107,43,0.6)">HAGA CLIC EN ▶ INICIAR</text>
+  `;
+}
+initFisionSVG();
+
+let fisionPlaying = false;
+function triggerFission() {
+  if (fisionPlaying) return;
+  fisionPlaying = true;
+  const svg = document.getElementById('fision-svg');
+  const neutronIn = document.getElementById('neutron-in');
+  const u235 = document.getElementById('u235');
+  let x = 60, step = 0;
+  function anim() {
+    if (step < 100) {
+      x += 1.3;
+      neutronIn.setAttribute('cx', x);
+      if (x > 155) {
+        // collision
+        step = 100;
+      }
+      step++;
+      requestAnimationFrame(anim);
+    } else {
+      // Explosion
+      svg.innerHTML = `
+        <defs><radialGradient id="eg" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#fff" stop-opacity="0.9"/>
+          <stop offset="50%" stop-color="#ff9560" stop-opacity="0.6"/>
+          <stop offset="100%" stop-color="#ff6b2b" stop-opacity="0"/>
+        </radialGradient></defs>
+        <circle cx="190" cy="140" r="55" fill="url(#eg)" id="flash"/>
+        <!-- Fragment 1: Kr-92 -->
+        <circle cx="115" cy="110" r="22" fill="rgba(255,107,43,0.8)" id="kr"><title>Kriptón-92</title></circle>
+        <text x="115" y="106" text-anchor="middle" font-family="Space Mono,monospace" font-size="9" fill="white" font-weight="bold">Kr-92</text>
+        <text x="115" y="118" text-anchor="middle" font-family="Space Mono,monospace" font-size="8" fill="rgba(255,255,255,0.7)">36p·56n</text>
+        <!-- Fragment 2: Ba-141 -->
+        <circle cx="265" cy="170" r="26" fill="rgba(220,80,20,0.8)" id="ba"/>
+        <text x="265" y="166" text-anchor="middle" font-family="Space Mono,monospace" font-size="9" fill="white" font-weight="bold">Ba-141</text>
+        <text x="265" y="178" text-anchor="middle" font-family="Space Mono,monospace" font-size="8" fill="rgba(255,255,255,0.7)">56p·85n</text>
+        <!-- Neutrons -->
+        <circle cx="155" cy="60" r="6" fill="#f5e642"/>
+        <circle cx="225" cy="55" r="6" fill="#f5e642"/>
+        <circle cx="310" cy="80" r="6" fill="#f5e642"/>
+        <text x="155" y="50" text-anchor="middle" font-family="Space Mono,monospace" font-size="8" fill="#f5e642">n⁰</text>
+        <text x="225" y="45" text-anchor="middle" font-family="Space Mono,monospace" font-size="8" fill="#f5e642">n⁰</text>
+        <text x="310" y="70" text-anchor="middle" font-family="Space Mono,monospace" font-size="8" fill="#f5e642">n⁰</text>
+        <!-- Arrows showing movement -->
+        <line x1="135" y1="120" x2="150" y2="80" stroke="#f5e642" stroke-width="1" stroke-dasharray="3 2" opacity="0.5"/>
+        <line x1="200" y1="120" x2="218" y2="68" stroke="#f5e642" stroke-width="1" stroke-dasharray="3 2" opacity="0.5"/>
+        <line x1="245" y1="150" x2="298" y2="92" stroke="#f5e642" stroke-width="1" stroke-dasharray="3 2" opacity="0.5"/>
+        <!-- Energy label -->
+        <text x="190" y="240" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="13" fill="rgba(255,150,60,0.9)">~200 MeV liberados</text>
+        <text x="190" y="256" text-anchor="middle" font-family="Space Mono,monospace" font-size="9" fill="var(--muted)">E = Δm · c²</text>
+        <text x="190" y="272" text-anchor="middle" font-family="Space Mono,monospace" font-size="8" fill="rgba(245,230,66,0.6)">3 neutrones → más fisiones posibles</text>
+      `;
+      setTimeout(() => {
+        document.getElementById('flash') && (document.getElementById('flash').style.opacity = '0');
+        fisionPlaying = false;
+        initFisionSVG();
+      }, 3500);
+    }
+  }
+  requestAnimationFrame(anim);
+}
+
+// ===== FUSION SVG =====
+function initFusionSVG() {
+  const svg = document.getElementById('fusion-svg');
+  if (!svg) return;
+  svg.innerHTML = `
+    <!-- Deuterium -->
+    <circle cx="100" cy="140" r="24" fill="rgba(59,158,255,0.7)" stroke="rgba(125,196,255,0.5)" stroke-width="1.5"/>
+    <text x="100" y="136" text-anchor="middle" font-family="Space Mono,monospace" font-size="9" fill="white" font-weight="bold">D</text>
+    <text x="100" y="148" text-anchor="middle" font-family="Space Mono,monospace" font-size="8" fill="rgba(255,255,255,0.7)">1p · 1n</text>
+    <text x="100" y="180" text-anchor="middle" font-family="Space Mono,monospace" font-size="8" fill="rgba(125,196,255,0.7)">Deuterio</text>
+    <!-- Tritium -->
+    <circle cx="280" cy="140" r="26" fill="rgba(120,80,255,0.7)" stroke="rgba(180,140,255,0.5)" stroke-width="1.5"/>
+    <text x="280" y="136" text-anchor="middle" font-family="Space Mono,monospace" font-size="9" fill="white" font-weight="bold">T</text>
+    <text x="280" y="148" text-anchor="middle" font-family="Space Mono,monospace" font-size="8" fill="rgba(255,255,255,0.7)">1p · 2n</text>
+    <text x="280" y="180" text-anchor="middle" font-family="Space Mono,monospace" font-size="8" fill="rgba(180,140,255,0.7)">Tritio</text>
+    <!-- Repulsion arrows -->
+    <text x="175" y="100" text-anchor="middle" font-family="Space Mono,monospace" font-size="9" fill="rgba(255,100,100,0.6)">↔ REPULSIÓN COULOMB</text>
+    <text x="175" y="240" text-anchor="middle" font-family="Space Mono,monospace" font-size="8" fill="rgba(255,255,255,0.3)">Necesita &gt;100 millones °C</text>
+    <text x="175" y="255" text-anchor="middle" font-family="Space Mono,monospace" font-size="8" fill="rgba(255,255,255,0.3)">para superar la barrera</text>
+    <text x="175" y="270" text-anchor="middle" font-family="Space Mono,monospace" font-size="8" fill="rgba(0,224,160,0.5)">▶ CLIC EN FUSIONAR</text>
+  `;
+}
+initFusionSVG();
+
+let fusionPlaying = false;
+function triggerFusion() {
+  if (fusionPlaying) return;
+  fusionPlaying = true;
+  const svg = document.getElementById('fusion-svg');
+  let dx = 0;
+  function moveStep() {
+    if (dx < 75) {
+      dx += 1.6;
+      svg.querySelector('circle:first-child') && null;
+      svg.innerHTML = `
+        <circle cx="${100+dx}" cy="140" r="24" fill="rgba(59,158,255,0.8)" stroke="rgba(125,196,255,0.5)" stroke-width="1.5"/>
+        <text x="${100+dx}" y="136" text-anchor="middle" font-family="Space Mono,monospace" font-size="9" fill="white" font-weight="bold">D</text>
+        <text x="${100+dx}" y="148" text-anchor="middle" font-family="Space Mono,monospace" font-size="8" fill="rgba(255,255,255,0.7)">1p · 1n</text>
+        <circle cx="${280-dx}" cy="140" r="26" fill="rgba(120,80,255,0.8)" stroke="rgba(180,140,255,0.5)" stroke-width="1.5"/>
+        <text x="${280-dx}" y="136" text-anchor="middle" font-family="Space Mono,monospace" font-size="9" fill="white" font-weight="bold">T</text>
+        <text x="${280-dx}" y="148" text-anchor="middle" font-family="Space Mono,monospace" font-size="8" fill="rgba(255,255,255,0.7)">1p · 2n</text>
+        <text x="190" y="80" text-anchor="middle" font-family="Space Mono,monospace" font-size="9" fill="rgba(255,150,100,${Math.min(dx/40,1)})">${dx > 40 ? '⚡ BARRERA COULOMB' : '→ acelerando ←'}</text>
+      `;
+      requestAnimationFrame(moveStep);
+    } else {
+      // Fusion result
+      svg.innerHTML = `
+        <defs>
+          <radialGradient id="fg" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fff" stop-opacity="1"/>
+            <stop offset="40%" stop-color="#7dc4ff" stop-opacity="0.8"/>
+            <stop offset="100%" stop-color="#3b9eff" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <!-- Flash -->
+        <circle cx="190" cy="140" r="70" fill="url(#fg)" opacity="0.9"/>
+        <!-- Helium-4 -->
+        <circle cx="140" cy="140" r="30" fill="rgba(0,224,160,0.85)" stroke="rgba(0,255,180,0.5)" stroke-width="2"/>
+        <text x="140" y="136" text-anchor="middle" font-family="Space Mono,monospace" font-size="9" fill="white" font-weight="bold">He-4</text>
+        <text x="140" y="148" text-anchor="middle" font-family="Space Mono,monospace" font-size="8" fill="rgba(255,255,255,0.8)">2p · 2n</text>
+        <text x="140" y="188" text-anchor="middle" font-family="Space Mono,monospace" font-size="8" fill="rgba(0,224,160,0.8)">Helio-4</text>
+        <!-- Fast neutron -->
+        <circle cx="280" cy="80" r="8" fill="#f5e642" stroke="rgba(255,255,100,0.4)" stroke-width="1.5"/>
+        <text x="280" y="66" text-anchor="middle" font-family="Space Mono,monospace" font-size="8" fill="#f5e642">n⁰ rápido</text>
+        <line x1="220" y1="125" x2="268" y2="88" stroke="#f5e642" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.6"/>
+        <!-- Energy -->
+        <text x="190" y="230" text-anchor="middle" font-family="Syne,sans-serif" font-weight="700" font-size="14" fill="rgba(125,196,255,0.9)">17.6 MeV liberados</text>
+        <text x="190" y="248" text-anchor="middle" font-family="Space Mono,monospace" font-size="9" fill="var(--muted)">80% en el neutrón · 20% en He-4</text>
+        <text x="190" y="265" text-anchor="middle" font-family="Space Mono,monospace" font-size="8" fill="rgba(0,224,160,0.5)">Sin residuos radiactivos de larga vida</text>
+      `;
+      setTimeout(() => { fusionPlaying = false; initFusionSVG(); }, 3800);
+    }
+  }
+  requestAnimationFrame(moveStep);
+}
+
+// ===== PLASMA TOGGLE =====
+let plasmaOn = false;
+let plasmaAnim;
+function togglePlasma() {
+  plasmaOn = !plasmaOn;
+  const glow = document.getElementById('plasma-glow');
+  const ring = document.getElementById('plasma-ring');
+  const label = document.getElementById('plasma-label');
+  const temp = document.getElementById('temp-indicator');
+  const btn = event.target;
+  if (plasmaOn) {
+    btn.textContent = '⏹ Apagar plasma';
+    btn.classList.add('active');
+    let t = 0;
+    plasmaAnim = setInterval(() => {
+      t += 0.06;
+      const op = 0.5 + Math.sin(t) * 0.25;
+      glow.setAttribute('opacity', op);
+      ring.setAttribute('stroke', `rgba(125,196,255,${0.4 + Math.sin(t*1.3)*0.2})`);
+      label.setAttribute('fill', `rgba(125,196,255,${0.7 + Math.sin(t*0.8)*0.3})`);
+      const millions = Math.round(100 + Math.sin(t*0.5)*20);
+      temp.textContent = `TEMPERATURA PLASMA: ${millions},000,000 °C`;
+    }, 40);
+  } else {
+    btn.textContent = '▶ Activar plasma';
+    btn.classList.remove('active');
+    clearInterval(plasmaAnim);
+    glow.setAttribute('opacity', '0');
+    ring.setAttribute('stroke', 'rgba(59,158,255,0.3)');
+    label.setAttribute('fill', 'rgba(59,158,255,0.5)');
+    temp.textContent = 'TEMPERATURA PLASMA: — °C';
+  }
+}
+
+// ===== CHAIN REACTION =====
+let chainCanvas, chainCtx, chainRunning = false;
+let atoms = [], neutrons = [];
+
+function initChainCanvas() {
+  chainCanvas = document.getElementById('chain-canvas');
+  if (!chainCanvas) return;
+  chainCanvas.width = chainCanvas.offsetWidth || 680;
+  chainCtx = chainCanvas.getContext('2d');
+  const enrichment = parseInt(document.getElementById('enrichment').value) / 100;
+  atoms = [];
+  neutrons = [];
+  const cols = 16, rows = 10;
+  const cw = chainCanvas.width, ch = 320;
+  chainCanvas.height = ch;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      atoms.push({
+        x: (c + 0.5) * (cw / cols),
+        y: 30 + r * (ch - 60) / (rows - 1),
+        type: Math.random() < enrichment ? 'u235' : 'u238',
+        split: false,
+        splitTime: 0
+      });
+    }
+  }
+  drawChain();
+}
+
+function drawChain() {
+  if (!chainCtx) return;
+  const cw = chainCanvas.width, ch = chainCanvas.height;
+  chainCtx.clearRect(0, 0, cw, ch);
+  // Draw atoms
+  atoms.forEach(a => {
+    chainCtx.beginPath();
+    chainCtx.arc(a.x, a.y, a.split ? 0 : 7, 0, Math.PI * 2);
+    if (a.split) {
+      chainCtx.fillStyle = 'rgba(255,107,43,0.1)';
+    } else if (a.type === 'u235') {
+      chainCtx.fillStyle = 'rgba(255,150,60,0.75)';
+    } else {
+      chainCtx.fillStyle = 'rgba(80,120,140,0.4)';
+    }
+    chainCtx.fill();
+    if (a.split) {
+      chainCtx.beginPath();
+      chainCtx.arc(a.x - 5, a.y - 4, 4, 0, Math.PI * 2);
+      chainCtx.fillStyle = 'rgba(255,107,43,0.5)';
+      chainCtx.fill();
+      chainCtx.beginPath();
+      chainCtx.arc(a.x + 5, a.y + 4, 4, 0, Math.PI * 2);
+      chainCtx.fillStyle = 'rgba(200,80,20,0.5)';
+      chainCtx.fill();
+    }
+  });
+  // Draw neutrons
+  neutrons.forEach(n => {
+    chainCtx.beginPath();
+    chainCtx.arc(n.x, n.y, 4, 0, Math.PI * 2);
+    chainCtx.fillStyle = '#f5e642';
+    chainCtx.fill();
+    chainCtx.shadowColor = '#f5e642';
+    chainCtx.shadowBlur = 6;
+    chainCtx.fill();
+    chainCtx.shadowBlur = 0;
+  });
+}
+
+let chainAnimId;
+function startChain() {
+  if (!chainCanvas) initChainCanvas();
+  if (chainRunning) {
+    cancelAnimationFrame(chainAnimId);
+    chainRunning = false;
+    document.getElementById('chain-btn').textContent = '▶ Iniciar';
+    document.getElementById('chain-btn').classList.remove('active');
+    initChainCanvas();
+    return;
+  }
+  chainRunning = true;
+  document.getElementById('chain-btn').textContent = '⏹ Detener';
+  document.getElementById('chain-btn').classList.add('active');
+  // Seed with one neutron from left
+  neutrons = [{ x: 10, y: chainCanvas.height / 2, vx: 2.5, vy: (Math.random() - 0.5) * 0.8 }];
+  let splitCount = 0;
+  function loop() {
+    if (!chainRunning) return;
+    // Move neutrons
+    const toAdd = [];
+    neutrons = neutrons.filter(n => {
+      n.x += n.vx;
+      n.y += n.vy;
+      if (n.x < 0 || n.x > chainCanvas.width || n.y < 0 || n.y > chainCanvas.height) return false;
+      // Check collision with u235
+      for (let a of atoms) {
+        if (!a.split && a.type === 'u235') {
+          const dx = n.x - a.x, dy = n.y - a.y;
+          if (Math.sqrt(dx * dx + dy * dy) < 12) {
+            a.split = true;
+            splitCount++;
+            document.getElementById('chain-status').textContent = `${splitCount} fisiones`;
+            // Release 2-3 neutrons
+            const count = 2 + Math.floor(Math.random() * 2);
+            for (let i = 0; i < count; i++) {
+              const angle = (Math.random() * Math.PI * 2);
+              toAdd.push({ x: a.x, y: a.y, vx: Math.cos(angle) * 2.2, vy: Math.sin(angle) * 2.2 });
+            }
+            return false;
+          }
+        }
+      }
+      return true;
+    });
+    neutrons.push(...toAdd);
+    if (neutrons.length > 300) neutrons = neutrons.slice(-300);
+    drawChain();
+    if (neutrons.length === 0 && chainRunning) {
+      document.getElementById('chain-status').textContent += ' — Reacción terminada';
+      chainRunning = false;
+      document.getElementById('chain-btn').textContent = '▶ Reiniciar';
+      document.getElementById('chain-btn').classList.remove('active');
+      return;
+    }
+    chainAnimId = requestAnimationFrame(loop);
+  }
+  loop();
+}
+
+function updateEnrichment() {
+  const v = document.getElementById('enrichment').value;
+  document.getElementById('enrich-val').textContent = v + '%';
+  if (!chainRunning) initChainCanvas();
+}
+
+// ===== REACTOR PARTS =====
+const partData = {
+  vessel: {
+    name: 'Vasija del reactor (RPV)',
+    role: 'Contenedor principal del núcleo',
+    desc1: 'La vasija de presión del reactor (Reactor Pressure Vessel) es el corazón del sistema. Cilindro de acero especial de hasta 20 cm de espesor, contiene el núcleo activo, el moderador (agua) y el refrigerante primario a alta presión.',
+    desc2: 'Opera a ~155 bar y 285-325°C. Debe resistir décadas de bombardeo neutrónico. Es la primera barrera física entre el combustible radiactivo y el entorno.',
+    stats: ['Presión: 155 bar', 'Temp: 285–325°C', 'Espesor: ~20 cm', 'Vida útil: 60 años'],
+  },
+  fuel: {
+    name: 'Ensambles de combustible',
+    role: 'Fuente de energía nuclear',
+    desc1: 'El combustible es dióxido de uranio (UO₂) en forma de pastillas cerámicas de ~1 cm. Las pastillas se apilan en varillas de zircaloy de ~4 metros. Decenas de varillas forman un "ensamble" y cientos de ensambles forman el núcleo.',
+    desc2: 'Un reactor de 1 GW tiene ~200 ensambles. El combustible se recarga parcialmente cada 18-24 meses. El uranio enriquecido al 3-5% en U-235 es típico para reactores civiles (armas requieren >90%).',
+    stats: ['Enriquecimiento: 3–5% U-235', 'Pastillas: ~1 cm diámetro', 'Varillas: ~4 m longitud', 'Recarga: cada 18-24 meses'],
+  },
+  pressurizer: {
+    name: 'Presurizador',
+    role: 'Control de presión circuito primario',
+    desc1: 'Mantiene el circuito primario a ~155 bar de presión para evitar que el agua hierva aunque esté a 320°C. Sin el presurizador, el agua herviría y se perdería el refrigerante (LOCA — Loss Of Coolant Accident).',
+    desc2: 'Contiene calentadores eléctricos (que aumentan la presión) y rociadores de agua fría (que reducen la presión). Es el "regulador de tensión" de presión del circuito primario.',
+    stats: ['Presión nominal: 155 bar', 'Temperatura: ~345°C (parcial vapor)', 'Calentadores: 1,800 kW', 'Volumen: ~50 m³'],
+  },
+  steam: {
+    name: 'Generador de vapor',
+    role: 'Intercambiador circuito 1° → 2°',
+    desc1: 'Separa físicamente el circuito primario (radiactivo) del secundario (limpio). El agua caliente radiactiva del circuito primario pasa por miles de tubos en U y calienta el agua del circuito secundario hasta convertirla en vapor.',
+    desc2: 'Esta separación es crucial para la seguridad: el circuito secundario y la turbina nunca entran en contacto con material radiactivo. Un PWR típico tiene 2 o 4 generadores de vapor.',
+    stats: ['Tubos: ~15,000 en U', 'Vapor: 285°C, 70 bar', 'Potencia: ~1,000 MW(t)', 'Material tubos: Inconel-690'],
+  },
+  turbine: {
+    name: 'Turbina de vapor',
+    role: 'Convierte vapor en movimiento',
+    desc1: 'El vapor del generador a alta presión y temperatura golpea los álabes de la turbina, haciéndola girar a 1500 o 1800 RPM. La turbina convierte la energía térmica del vapor en energía mecánica (rotación).',
+    desc2: 'Las turbinas modernas tienen múltiples etapas: alta presión, media presión y baja presión, aprovechando el vapor en cascada a medida que se expande y enfría. La eficiencia térmica es ~33%.',
+    stats: ['RPM: 1,500 (50 Hz) / 1,800 (60 Hz)', 'Presión entrada: ~70 bar', 'Eficiencia térmica: ~33%', 'Material: acero Cr-Mo'],
+  },
+  generator: {
+    name: 'Generador eléctrico',
+    role: 'Convierte rotación en electricidad',
+    desc1: 'El generador está acoplado directamente al eje de la turbina. Al girar, el rotor (electromagneto) induce corriente eléctrica en el estátor mediante inducción electromagnética, generando corriente alterna a alta tensión.',
+    desc2: 'Un generador típico de central nuclear produce entre 900 MW y 1,600 MW eléctricos. La tensión de salida (15-25 kV) se eleva con transformadores a 400 kV para transmisión a larga distancia.',
+    stats: ['Potencia: 900–1,600 MW(e)', 'Tensión salida: 15–25 kV', 'Frecuencia: 50 o 60 Hz', 'Eficiencia: >98%'],
+  },
+  condenser: {
+    name: 'Condensador',
+    role: 'Convierte vapor de vuelta a agua',
+    desc1: 'Después de pasar por la turbina, el vapor (ya a baja presión) entra al condensador donde agua fría del río, mar o torre de enfriamiento circula por el exterior de los tubos, condensando el vapor de vuelta a agua líquida.',
+    desc2: 'El agua condensada es bombeada de vuelta al generador de vapor para completar el ciclo secundario. El agua de enfriamiento que absorbe el calor se evapora en las torres de enfriamiento (el "vapor" visible en las centrales).',
+    stats: ['Presión: ~0.06 bar (vacío)', 'Temperatura: ~35°C', 'Flujo agua fría: miles m³/h', 'Área: cientos de m²'],
+  },
+  pump: {
+    name: 'Bombas de circulación',
+    role: 'Circulan el refrigerante',
+    desc1: 'Las bombas de circulación del circuito primario (RCP — Reactor Coolant Pumps) mantienen el flujo de agua a presión a través del núcleo del reactor. Son equipos críticos de seguridad con sistemas de respaldo.',
+    desc2: 'Un PWR típico tiene 4 bombas primarias, cada una capaz de circular ~100,000 litros por minuto. Las bombas secundarias mueven el agua condensada de vuelta al generador de vapor.',
+    stats: ['Flujo: ~100,000 L/min c/u', 'Potencia motor: ~4-6 MW c/u', 'Num. bombas: 4 (típico)', 'Presión: 155 bar'],
+  },
+  control: {
+    name: 'Barras de control',
+    role: 'Regulan la reacción nuclear',
+    desc1: 'Las barras de control contienen materiales absorbentes de neutrones (hafnio, boro, cadmio, plata). Al insertarlas en el núcleo, absorben neutrones y reducen la reacción. Al extraerlas, la reacción aumenta.',
+    desc2: 'Son el principal mecanismo de seguridad: en emergencia, las barras caen por gravedad en segundos (SCRAM), deteniendo la reacción instantáneamente. Sin embargo, el calor de desintegración (decay heat) continúa por horas, requiriendo refrigeración.',
+    stats: ['Material: Ag-In-Cd o B₄C', 'Tiempo de inserción: <3 s', 'Control fino: Sistema CRDM', 'SCRAM: caída por gravedad'],
+  }
+};
+
+function showPart(id) {
+  const d = partData[id];
+  if (!d) return;
+  document.querySelectorAll('.rtab').forEach(t => t.classList.remove('active'));
+  const tabIdx = Object.keys(partData).indexOf(id);
+  document.querySelectorAll('.rtab')[tabIdx]?.classList.add('active');
+  document.getElementById('part-info-text').innerHTML = `
+    <h3>${d.name}</h3>
+    <div class="part-role">${d.role}</div>
+    <p>${d.desc1}</p>
+    <p>${d.desc2}</p>
+    <div class="part-stat">${d.stats.map(s => `<span class="stat-pill">${s}</span>`).join('')}</div>
+  `;
+}
+
+// ===== QUIZ =====
+const questions = [
+  { q: '¿Qué partícula provoca la fisión del U-235?', opts: ['Protón', 'Electrón', 'Neutrón', 'Fotón'], ans: 2, exp: 'Un neutrón lento (térmico) es absorbido por el U-235 creando U-236 inestable que se parte en dos fragmentos más pequeños.' },
+  { q: '¿Cuánta energía libera la fisión de 1 kg de U-235 comparado con 1 kg de carbón?', opts: ['10× más', '1,000× más', '~3,000,000× más', 'Es igual'], ans: 2, exp: '1 kg de U-235 libera ~83,000 GJ mientras que 1 kg de carbón libera ~30 MJ. La relación es de ~2.7 millones a 1.' },
+  { q: '¿Qué temperatura necesita el plasma de fusión D-T?', opts: ['300°C', '10,000°C', '1,000,000°C', 'Más de 100,000,000°C'], ans: 3, exp: 'El plasma necesita superar 100-150 millones de grados para que los núcleos vencer la repulsión electromagnética y fusionarse. ¡Es más caliente que el centro del Sol!' },
+  { q: '¿Cuál es la función del moderador en un reactor nuclear?', opts: ['Generar electricidad', 'Frenar los neutrones para facilitar más fisiones', 'Enfriar el combustible', 'Absorber neutrones para parar la reacción'], ans: 1, exp: 'El moderador (generalmente agua) frena los neutrones rápidos hasta hacerlos "térmicos" (lentos), que son más eficientes para provocar fisiones en U-235.' },
+  { q: '¿Qué produce la reacción de fusión D-T?', opts: ['Uranio + neutrón', 'Helio-4 + neutrón + 17.6 MeV', 'Plutonio + vapor', 'Oxígeno + hidrógeno'], ans: 1, exp: 'Deuterio + Tritio → Helio-4 + neutrón de alta energía + 17.6 MeV. El neutrón lleva ~80% de la energía y el helio el ~20%.' },
+  { q: '¿Qué hace el presurizador en un reactor PWR?', opts: ['Genera vapor para la turbina', 'Mantiene el circuito primario a alta presión para evitar ebullición', 'Controla las barras de control', 'Enfría el condensador'], ans: 1, exp: 'El presurizador mantiene ~155 bar en el circuito primario. Sin esa presión, el agua (a 320°C) herviría, causando una pérdida de refrigerante.' },
+  { q: '¿Por qué la fusión nuclear no tiene riesgo de accidente tipo Chernobyl?', opts: ['Porque usa menos combustible', 'Porque el plasma se apaga instantáneamente sin confinamiento', 'Porque opera a temperatura ambiente', 'Porque no usa uranio'], ans: 1, exp: 'El plasma de fusión es extremadamente difícil de mantener. Cualquier perturbación lo enfría instantáneamente y la reacción se detiene sola. No hay "masa crítica" ni reacción en cadena descontrolada posible.' },
+  { q: '¿Cuál es la ventaja del deuterio como combustible de fusión?', opts: ['Es barato de enriquecer', 'Es abundante en el agua del mar', 'Tiene mayor masa que el uranio', 'No genera radiación'], ans: 1, exp: 'El agua del mar contiene ~0.016% de deuterio (agua pesada D₂O). Un litro de agua tiene suficiente deuterio para producir la energía equivalente a 300 litros de gasolina.' },
+];
+
+let currentQ = 0, score = 0, answered = false;
+
+function initQuiz() {
+  currentQ = 0; score = 0;
+  renderQuestion();
+}
+
+function renderQuestion() {
+  answered = false;
+  const q = questions[currentQ];
+  document.getElementById('quiz-question').textContent = `${currentQ + 1}. ${q.q}`;
+  document.getElementById('quiz-options').innerHTML = q.opts.map((o, i) =>
+    `<button class="quiz-opt" onclick="answerQuiz(${i})">${o}</button>`
+  ).join('');
+  document.getElementById('quiz-feedback').className = 'quiz-feedback';
+  document.getElementById('quiz-feedback').textContent = '';
+  document.getElementById('quiz-next').style.display = 'none';
+  document.getElementById('quiz-restart').style.display = 'none';
+  document.getElementById('quiz-progress').textContent = `${currentQ + 1} / ${questions.length}`;
+}
+
+function answerQuiz(idx) {
+  if (answered) return;
+  answered = true;
+  const q = questions[currentQ];
+  const opts = document.querySelectorAll('.quiz-opt');
+  opts[q.ans].classList.add('correct');
+  if (idx !== q.ans) opts[idx].classList.add('wrong');
+  else score++;
+  opts.forEach(o => o.disabled = true);
+  const fb = document.getElementById('quiz-feedback');
+  fb.textContent = (idx === q.ans ? '✓ Correcto. ' : '✗ Incorrecto. ') + q.exp;
+  fb.className = 'quiz-feedback visible';
+  if (currentQ < questions.length - 1) {
+    document.getElementById('quiz-next').style.display = 'inline-flex';
+  } else {
+    document.getElementById('quiz-restart').style.display = 'inline-flex';
+    document.getElementById('quiz-question').textContent = `Resultado final: ${score}/${questions.length} correctas`;
+  }
+}
+
+function nextQuestion() {
+  currentQ++;
+  renderQuestion();
+}
+
+function restartQuiz() {
+  initQuiz();
+}
+
+// Init chain canvas on load
+window.addEventListener('load', () => {
+  initChainCanvas();
+  window.addEventListener('resize', () => {
+    if (!chainRunning) initChainCanvas();
+  });
+});
+</script>
+</body>
+</html>
